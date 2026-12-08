@@ -6,7 +6,8 @@ function render(item){
  const card=el('article',null,'result work-card');$('results').append(card);
  if(item.error){card.classList.add('work-error');card.append(el('h3','解析未完成'),el('p',item.error),el('p',item.url,'hint'));return}
  const work=MediaParser.normalize(item.response),head=el('div',null,'work-heading');
- const platform=LinkParser.parseLink(item.url).platform;
+ const detected=LinkParser.parseLink(item.url).platform;
+ const platform=detected==='其他网站'?new URL(item.url).hostname:detected;
  head.append(el('span',platform,'badge'),el('span','解析成功','work-state'));card.append(head);
  const title=el('h3',work.title||'解析出的作品','work-title');card.append(title);
  if(work.title.length>100){const expand=el('button','展开文案','text-btn caption-toggle');expand.onclick=()=>{const open=title.classList.toggle('expanded');expand.textContent=open?'收起文案':'展开文案'};card.append(expand)}
@@ -16,7 +17,14 @@ function render(item){
  if(work.title){copyCaption.onclick=()=>copyValue(work.title,copyCaption);tools.append(copyCaption)}
  card.append(tools);
  const videos=work.media.filter(m=>m.type==='video'),others=work.media.filter(m=>m.type!=='video');
- function link(url,text,cls){const a=el('a',text,cls);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a}
+ function link(url,text,cls){
+  const a=el('a',text,cls);a.href=url;a.rel='noopener noreferrer';
+  if(cls==='download-button'||cls==='image-download'){
+   a.setAttribute('download','');
+   // Navigate to the supplied URL only; no modal, proxy or blob fetch.
+  }else a.target='_blank';
+  return a;
+ }
  function errorHint(player,block){player.addEventListener('error',()=>{if(!block.querySelector('.warning'))block.append(el('p','预览暂不可用，可点击下载入口打开媒体。','warning'))})}
  if(videos.length){
   const block=el('div',null,'video-block'),stage=el('div',null,'video-stage'),player=el('video');player.controls=true;player.preload='metadata';player.playsInline=true;if(work.cover)player.poster=work.cover;
