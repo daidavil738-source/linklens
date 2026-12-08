@@ -1,23 +1,33 @@
-# LinkLens · 社交媒体链接解析
+# LinkLens · Vercel 作品解析版
 
-纯静态中文网页，无需构建或第三方依赖。支持批量提取分享链接、平台识别、账号与作品 ID 提取、复制和 JSON 导出，支持 TXT 导入。
+## 上传和部署
 
-支持抖音、快手、小红书、Bilibili、微博、YouTube、TikTok、Instagram、X / Twitter、Facebook。
+把本目录中的文件与 api 文件夹一起放到 GitHub 仓库根目录。若仓库中使用子目录，在 Vercel 的 Root Directory 选择该目录。
 
-## 使用
+Vercel 使用 Other 预设，无需 Build Command；Output Directory 使用项目根目录。不要只上传 index.html，也不要将 api 文件夹当作普通静态资源单独部署。
 
-直接打开 `index.html`，或运行 `python -m http.server 8080` 后访问 localhost:8080。剪贴板复制需要 HTTPS 或 localhost。
+在 Vercel 项目 Settings → Environment Variables 添加：
 
-## GitHub Pages
+- 名称：RAPIDAPI_KEY
+- 值：你自己的 RapidAPI 密钥
+- 环境：Production；如需预览测试，也勾选 Preview
 
-将文件放在仓库根目录，推送 main 分支，在仓库 Settings → Pages 中选择 Deploy from a branch、main、/(root) 并保存。
+保存后重新部署（Redeploy）。环境变量不要使用 NEXT_PUBLIC_ 或 VITE_ 前缀，不要放进网页、vercel.json 或 GitHub。此前在聊天中贴出的密钥建议在 RapidAPI 轮换，再配置新值。
 
-## 范围
+## 请求链路
 
-解析 URL 中已有的信息，不请求平台 API，不下载媒体，不展开短链接。短链接显示跳转提示；未知平台仅整理 URL。不会删除小红书 xsec_token 等访问参数。链接中不含的信息不会推测补全。社交平台改变链接格式后，规则可能需要更新。
+用户粘贴分享链接 → 页面 POST /api/parse → Vercel 后端带 x-rapidapi-key 请求固定 RapidAPI /fetch 接口 → 页面展示作品。
 
-输入不上传或持久化。点击“访问原链接”后由对应网站处理访问。
+后端使用 URLSearchParams 对分享链接编码，发送 GET 请求和 x-rapidapi-host、x-rapidapi-key 头，与提供的 curl 对应。用户无需输入 API 密钥。
 
-## 校验
+目前接受 Instagram、TikTok、Facebook、Snapchat、Reddit 域名，接口实际支持以供应商为准。页面支持视频、图片、音频、封面和标题，兼容常见 data/result、medias、videos、images 返回字段。完整 JSON 收在“查看接口数据”里，支持导出。
 
-安装 Node.js 后运行 `node parser.test.cjs`。
+## 验证与限制
+
+运行 node parser.test.cjs 和 node integration.test.mjs。测试使用模拟响应，不会产生 RapidAPI 消费。尚未使用真实订阅调用接口；如果供应商的返回字段不同，需要根据真实 JSON 适配 media.js。
+
+普通静态 HTTP 服务和 GitHub Pages 不会执行 Vercel api 后端。联调请在 Vercel 预览部署中进行。
+
+源站防盗链、媒体有效期或浏览器格式支持可能影响预览。“打开 / 下载”打开供应商提供的媒体链接，是否下载取决于媒体服务器响应。
+
+公开站点的解析调用会消耗你自己的接口额度。当前有平台域名限制、单批最多 10 条和跨站浏览器请求检查，但这些不等同于服务端身份验证或额度限制；面向大量用户时，应在 Vercel 或网关增加限流/验证。
